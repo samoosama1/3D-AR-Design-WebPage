@@ -117,6 +117,10 @@
   .team li .id{color:var(--ink-3);font-size:.86rem;margin-left:10px}
   .course p{font-size:1.02rem;color:var(--ink-2);margin-bottom:6px}
   .course b{color:var(--ink);font-weight:600}
+  .course ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+  .course li{font-size:1.02rem}
+  .course li .id{color:var(--ink-3);font-size:.86rem;margin-left:10px}
+
   .foot-bottom{max-width:var(--maxw);margin:44px auto 0;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--ink-3)}
 
   /* reveal */
@@ -140,6 +144,28 @@
   </div>
 </nav>
 
+<footer>
+  <div class="foot-top">
+    <div class="team">
+      <h5>Group members</h5>
+      <ul>
+        <li>Barış Yıldız<span class="id">2210356107</span></li>
+        <li>Abdussamet Tekin<span class="id">2220356042</span></li>
+        <li>Said Çetin<span class="id">2220356150</span></li>
+      </ul>
+    </div>
+    <div class="course">
+      <h5>Project</h5>
+      <p><b>Improving Design Registration Workflows with AR-Based 3D Visualization</b></p>
+      <ul>
+        <li>Doç. Dr. Ufuk Çelikcan<span class="id">Supervisor</span></li>
+      </ul>
+      <p>Computer Engineering Department, Hacettepe University</p>
+    </div>
+  </div>
+</footer>
+
+
 <header class="hero">
   <div class="wrap">
     <p class="eyebrow reveal in">BBM479/480 End of Project · Hacettepe University</p>
@@ -155,6 +181,7 @@
     <img src="figures/gen-jip.png" alt="A 3D model of a vehicle previewed on the platform.">
   </div>
 </header>
+
 
 <section id="problem" class="statement alt">
   <div class="wrap center reveal">
@@ -193,15 +220,6 @@
       </ul>
     </div>
     <div class="media diagram"><img src="figures/conv-dataflow.png" alt="Converter data flow dispatching each file type to its own converter."></div>
-  </div>
-
-  <div class="feature rev reveal" style="margin-top:120px">
-    <div class="copy">
-      <p class="kicker">Shared design</p>
-      <h3>Every format shares one export step.</h3>
-      <p>A common base contract lets the format-specific converters reuse the same compression and export stage, which keeps output consistent and makes new formats easy to add later.</p>
-    </div>
-    <div class="media diagram"><img src="figures/conv-classes.png" alt="Converter class hierarchy from an abstract base to format-specific converters."></div>
   </div>
 
   <div class="wrap center reveal" style="margin-top:110px">
@@ -298,7 +316,7 @@
       <p>Once anchored, the model rotates and scales freely around an adjustable pivot, so a reviewer can study a design from the exact angle they need rather than the angles a drawing happened to capture.</p>
     </div>
     <div class="media phones">
-      <img src="figures/ar-jip-top.png" alt="Vehicle rotated to a new angle.">
+      <img src="figures/ar-car-11.png" alt="Vehicle rotated to a new angle.">
       <img src="figures/ar-car-plane.png" alt="Car anchored on a detected plane.">
     </div>
   </div>
@@ -311,7 +329,7 @@
     </div>
     <div class="media phones">
       <img src="figures/ar-ferrari-11.png" alt="Sports car at real 1:1 scale.">
-      <img src="figures/ar-car-11.png" alt="Sports car real-scale detail.">
+      <img src="figures/ar-jip-top.png" alt="Sports car real-scale detail.">
     </div>
   </div>
 
@@ -362,27 +380,12 @@
 </section>
 
 <footer>
-  <div class="foot-top">
-    <div class="team">
-      <h5>Group members</h5>
-      <ul>
-        <li>Barış Yıldız<span class="id">2210356107</span></li>
-        <li>Abdussamet Tekin<span class="id">2220356042</span></li>
-        <li>Said Çetin<span class="id">2220356150</span></li>
-      </ul>
-    </div>
-    <div class="course">
-      <h5>Project</h5>
-      <p><b>Improving Design Registration Workflows with AR-Based 3D Visualization</b></p>
-      <p>Supervisor · Doç. Dr. Ufuk Çelikcan</p>
-      <p>Computer Engineering Department, Hacettepe University</p>
-    </div>
-  </div>
   <div class="foot-bottom">
     <span>3DPatent · End of project overview</span>
     <span>BBM479 / 480</span>
   </div>
 </footer>
+
 
 <script>
   const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});

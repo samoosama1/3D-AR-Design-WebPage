@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3DPatent · AR-Based 3D Visualization for Design Registration</title>
+<meta name="description" content="An end-to-end pipeline that turns design submissions into AR-ready 3D models, making patent registration faster and clearer than 2D drawings.">
+<style>
+  :root{
+    --bg:#ffffff; --bg-alt:#f5f5f7;
+    --ink:#1d1d1f; --ink-2:#6e6e73; --ink-3:#86868b; --ink-body:#33333a;
+    --line:#d2d2d7; --line-soft:#e8e8ed;
+    --accent:#0071e3;
+    --maxw:1040px; --wide:1180px;
+    --shadow:0 8px 34px rgba(0,0,0,.08);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.55;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+  .wrap.wide{max-width:var(--wide)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.78);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line-soft)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+  .brand{font-weight:600;font-size:1.05rem;letter-spacing:-.02em}
+  .navlinks{display:flex;gap:30px;font-size:.84rem;color:var(--ink-2)}
+  .navlinks a{transition:color .2s}
+  .navlinks a:hover{color:var(--accent)}
+  @media(max-width:760px){.navlinks{display:none}}
+
+  /* hero */
+  .hero{text-align:center;padding:110px 0 0}
+  .eyebrow{font-size:1rem;font-weight:600;letter-spacing:.01em;color:var(--accent);text-transform:none}
+  h1{font-size:clamp(2.7rem,6.5vw,4.6rem);font-weight:700;line-height:1.05;letter-spacing:-.03em;margin:14px auto 0;max-width:16ch}
+  h1 .soft{color:var(--ink-3);font-weight:700}
+  .hero p.lede{font-size:clamp(1.2rem,2.3vw,1.55rem);color:var(--ink-body);font-weight:400;margin:24px auto 0;max-width:40ch;line-height:1.45}
+  .hero-meta{margin-top:30px;display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:center;font-size:.95rem;color:var(--ink-2)}
+  .hero-meta b{color:var(--ink);font-weight:600}
+  .hero-shot{margin:54px auto 0;max-width:760px;padding:0 28px}
+  .hero-shot img{width:100%;height:auto;border-radius:22px;box-shadow:var(--shadow)}
+
+  /* generic section */
+  section{padding:104px 0}
+  .alt{background:var(--bg-alt)}
+  .center{text-align:center;max-width:50ch;margin:0 auto}
+  .kicker{font-size:1rem;font-weight:600;color:var(--accent);margin-bottom:14px}
+  h2{font-size:clamp(2rem,4.2vw,3.1rem);font-weight:700;line-height:1.08;letter-spacing:-.025em}
+  .lead{font-size:clamp(1.2rem,2.1vw,1.42rem);color:var(--ink-body);font-weight:400;margin-top:20px;line-height:1.5}
+
+  /* statement (big centered text, lots of air) */
+  .statement h2{max-width:20ch;margin:0 auto}
+  .statement .lead{max-width:54ch;margin:24px auto 0}
+
+  /* feature rows: text + media, alternating */
+  .feature{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center;max-width:var(--wide);margin:0 auto;min-height:82vh}
+  .feature + .feature{margin-top:120px}
+  .feature .copy .kicker{margin-bottom:12px}
+  .feature .copy h3{font-size:clamp(1.7rem,3vw,2.3rem);font-weight:700;letter-spacing:-.02em;line-height:1.12}
+  .feature .copy p{font-size:1.2rem;color:var(--ink-body);margin-top:18px;line-height:1.55}
+  .feature .copy ul{list-style:none;margin-top:20px;display:flex;flex-direction:column;gap:11px}
+  .feature .copy li{font-size:1.1rem;color:var(--ink-body);padding-left:24px;position:relative}
+  .feature .copy li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:.55}
+  .feature.rev .copy{order:2}
+  @media(max-width:840px){
+    .feature,.feature.rev{grid-template-columns:1fr;gap:40px;min-height:auto}
+    .feature.rev .copy{order:0}
+  }
+
+  /* media */
+  .media{display:flex;gap:20px;justify-content:center;align-items:center;flex-wrap:nowrap}
+  .media img{height:auto;max-height:68vh;border-radius:16px;background:#fff}
+  .media.diagram img{width:100%;border:1px solid var(--line-soft);box-shadow:var(--shadow)}
+  .media.phones img{max-width:238px;width:100%;border-radius:22px;box-shadow:var(--shadow)}
+  .media.web{flex-direction:column;gap:16px}
+  .media.web img{max-width:440px;width:100%;border:1px solid var(--line-soft);box-shadow:var(--shadow)}
+  @media(max-width:840px){
+    .media{flex-wrap:wrap}
+    .media.phones img{max-width:210px}
+    .media.web img{max-width:360px}
+  }
+
+  /* full-width media band (stacked diagrams) */
+  .band{max-width:var(--maxw);margin:48px auto 0;display:flex;flex-direction:column;gap:18px}
+  .band img{width:100%;border-radius:16px;border:1px solid var(--line-soft);box-shadow:var(--shadow);background:#fff}
+  .cap{font-size:.9rem;color:var(--ink-3);margin-top:14px;text-align:center}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:var(--wide);margin:56px auto 0}
+  @media(max-width:760px){.steps{grid-template-columns:repeat(2,1fr);gap:32px 24px}}
+  @media(max-width:440px){.steps{grid-template-columns:1fr}}
+  .step .n{font-size:.95rem;font-weight:600;color:var(--accent)}
+  .step h4{font-size:1.18rem;font-weight:600;margin:10px 0 8px;letter-spacing:-.015em}
+  .step p{font-size:1rem;color:var(--ink-2);line-height:1.45}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;max-width:var(--wide);margin:0 auto}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr);gap:40px 24px}}
+  .stat{text-align:center}
+  .stat .num{font-size:clamp(2.6rem,5vw,3.6rem);font-weight:700;letter-spacing:-.03em;line-height:1}
+  .stat .lab{font-size:1rem;color:var(--ink-2);margin-top:12px;line-height:1.4}
+
+  /* impact two-up */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:56px;max-width:var(--maxw);margin:56px auto 0}
+  @media(max-width:760px){.duo{grid-template-columns:1fr;gap:44px}}
+  .duo h4{font-size:1.4rem;font-weight:700;letter-spacing:-.02em}
+  .duo p{font-size:1.16rem;color:var(--ink-body);margin-top:14px;line-height:1.55}
+
+  /* footer */
+  footer{background:var(--bg-alt);border-top:1px solid var(--line-soft);padding:64px 0 48px}
+  .foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:40px;max-width:var(--maxw);margin:0 auto}
+  .foot-top h5{font-size:.82rem;font-weight:600;color:var(--ink-3);margin-bottom:16px}
+  .team ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+  .team li{font-size:1.02rem}
+  .team li .id{color:var(--ink-3);font-size:.86rem;margin-left:10px}
+  .course p{font-size:1.02rem;color:var(--ink-2);margin-bottom:6px}
+  .course b{color:var(--ink);font-weight:600}
+  .foot-bottom{max-width:var(--maxw);margin:44px auto 0;padding-top:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--ink-3)}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .8s ease,transform .8s ease}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap wide">
+    <div class="brand">3DPatent</div>
+    <div class="navlinks">
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#converter">Converter</a>
+      <a href="#generation">Generation</a>
+      <a href="#ar">AR app</a>
+      <a href="#results">Results</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow reveal in">BBM479/480 End of Project · Hacettepe University</p>
+    <h1 class="reveal in">Patents you can walk around, <span class="soft">not just look at.</span></h1>
+    <p class="lede reveal in">An end-to-end pipeline that turns a design submission into an AR-ready 3D model, so reviewers can inspect a patent from any angle instead of guessing from flat drawings.</p>
+    <div class="hero-meta reveal in">
+      <span><b>3D conversion</b> · 6 formats to GLB</span>
+      <span><b>AI generation</b> · photos to 3D</span>
+      <span><b>Mobile AR</b> · Unity client</span>
+    </div>
+  </div>
+  <div class="hero-shot reveal in">
+    <img src="figures/gen-jip.png" alt="A 3D model of a vehicle previewed on the platform.">
+  </div>
+</header>
+
+<section id="problem" class="statement alt">
+  <div class="wrap center reveal">
+    <p class="kicker">The problem</p>
+    <h2>Three-dimensional designs, squeezed into flat images.</h2>
+    <p class="lead">Design patents protect how a product looks, yet registration still relies on flat 2D drawings to describe a 3D object. Rebuilding the real shape from those drawings is slow and error prone, and the leftover ambiguity drives both rejections and infringement disputes.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap center reveal">
+    <p class="kicker">How it works</p>
+    <h2>One model, viewed in real space.</h2>
+    <p class="lead">3DPatent replaces a pile of images with a single interactive model that anyone can examine in augmented reality, carried from upload to a real-scale object in four steps.</p>
+  </div>
+  <div class="wrap wide">
+    <div class="steps">
+      <div class="step reveal"><div class="n">01</div><h4>Submit</h4><p>Upload a 3D model archive, or just a few photographs, with the design's Locarno classification.</p></div>
+      <div class="step reveal"><div class="n">02</div><h4>Convert or generate</h4><p>A 3D file is standardized into a compact AR format. Photographs are turned into a textured model by AI.</p></div>
+      <div class="step reveal"><div class="n">03</div><h4>Link with QR</h4><p>When processing finishes, the platform attaches a QR code pointing to the finished model.</p></div>
+      <div class="step reveal"><div class="n">04</div><h4>Inspect in AR</h4><p>Scanning the code loads the design into a mobile app to rotate, scale, and view at true size.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="converter" class="alt">
+  <div class="feature reveal">
+    <div class="copy">
+      <p class="kicker">The converter</p>
+      <h3>Six formats in, one AR-ready model out.</h3>
+      <p>No single open tool reliably converts every CAD and mesh format, so the converter blends several and routes each file by its extension to the engine that handles it best, always ending in the same compact output.</p>
+      <ul>
+        <li>Accepts OBJ, STL, STEP, IGES, FBX and GLB</li>
+        <li>Built on Blender, FreeCAD and a dedicated FBX parser</li>
+        <li>Compresses geometry while keeping the look intact</li>
+      </ul>
+    </div>
+    <div class="media diagram"><img src="figures/conv-dataflow.png" alt="Converter data flow dispatching each file type to its own converter."></div>
+  </div>
+
+  <div class="feature rev reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Shared design</p>
+      <h3>Every format shares one export step.</h3>
+      <p>A common base contract lets the format-specific converters reuse the same compression and export stage, which keeps output consistent and makes new formats easy to add later.</p>
+    </div>
+    <div class="media diagram"><img src="figures/conv-classes.png" alt="Converter class hierarchy from an abstract base to format-specific converters."></div>
+  </div>
+
+  <div class="wrap center reveal" style="margin-top:110px">
+    <h3 style="font-size:clamp(1.4rem,2.4vw,1.8rem);font-weight:700;letter-spacing:-.02em">A dedicated path for each kind of file</h3>
+  </div>
+  <div class="band reveal">
+    <div><img src="figures/conv-fbx.png" alt="FBX pipeline using a dedicated parser then Blender export."><p class="cap">FBX is parsed by a dedicated reader, then exported through Blender.</p></div>
+    <div><img src="figures/conv-bpy.png" alt="OBJ, STL and GLB pipeline through Blender."><p class="cap">OBJ, STL and GLB run entirely through Blender.</p></div>
+    <div><img src="figures/conv-cad.png" alt="CAD pipeline where FreeCAD tessellates STEP and IGES before Blender finalizes."><p class="cap">STEP and IGES are tessellated by FreeCAD, then finalized in Blender.</p></div>
+  </div>
+</section>
+
+<section id="generation">
+  <div class="feature reveal">
+    <div class="copy">
+      <p class="kicker">Generation</p>
+      <h3>A textured model from a handful of photos.</h3>
+      <p>For applicants with no 3D file, the platform runs Hunyuan3D 2.0, a self-hostable model that builds the shape first and paints its texture second. It was chosen for leading every benchmark the team compared it against.</p>
+    </div>
+    <div class="media diagram"><img src="figures/hy-benchmark.png" alt="Benchmark table showing the chosen model ahead of others."></div>
+  </div>
+
+  <div class="feature rev reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Two stages</p>
+      <h3>Shape first, then texture.</h3>
+      <p>Splitting generation into a shape stage and a separate texture stage keeps each one focused, which makes the result robust across the wide range of objects that show up in patent applications.</p>
+    </div>
+    <div class="media diagram"><img src="figures/hy-arch.png" alt="Two-stage architecture: shape generation followed by texture synthesis."></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap center reveal">
+    <p class="kicker">Under the hood</p>
+    <h2>Answer fast, work in the background.</h2>
+    <p class="lead">Conversion and generation are slow, so the system accepts a request and replies instantly, then hands the real work to background workers. A queue separates uploading from processing, uploads are screened for unsafe archives, and every conversion runs inside its own throwaway, network-isolated container.</p>
+  </div>
+  <div class="band reveal">
+    <div>
+      <img src="architecture.png" alt="System architecture from the reverse proxy to workers and the generation server.">
+      <p class="cap">The platform, from the reverse proxy down to the isolated converter and the generation server.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ar">
+  <div class="wrap center reveal">
+    <p class="kicker">The AR app</p>
+    <h2>From a web form to an object on your floor.</h2>
+    <p class="lead">A native Unity app loads a registered design by scanning its QR code, then anchors it onto real surfaces to inspect at screen scale or true size.</p>
+  </div>
+
+  <div class="feature reveal" style="margin-top:96px">
+    <div class="copy">
+      <p class="kicker">Register on the web</p>
+      <h3>Name it, classify it, upload it.</h3>
+      <p>The applicant enters the design name and its Locarno classification, then uploads a ZIP of the model files. The platform stores the design with its classification metadata.</p>
+    </div>
+    <div class="media web">
+      <img src="figures/web-details.png" alt="Web form for design name and classification.">
+      <img src="figures/web-upload.png" alt="Web form uploading the 3D model files.">
+    </div>
+  </div>
+
+  <div class="feature rev reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Get a code, scan it</p>
+      <h3>A QR code bridges web and phone.</h3>
+      <p>The platform generates a QR code for the finished model. Scanning it in the app downloads the model and instantiates it directly in the AR scene.</p>
+    </div>
+    <div class="media phones">
+      <img src="figures/web-qr.png" alt="Generated QR code linking to the model.">
+      <img src="figures/ar-scan.png" alt="Mobile app prompting a QR scan.">
+    </div>
+  </div>
+
+  <div class="feature reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Place it</p>
+      <h3>Drop it into the room.</h3>
+      <p>The model anchors to a detected surface and fits the screen automatically, so the whole object is visible the moment it appears, then stays put as you move around it.</p>
+    </div>
+    <div class="media phones">
+      <img src="figures/ar-jip-normal.png" alt="Vehicle placed on a surface, screen-fitted.">
+      <img src="figures/ar-jip-float.png" alt="Vehicle anchored in the room.">
+    </div>
+  </div>
+
+  <div class="feature rev reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Rotate and examine</p>
+      <h3>Turn it to any angle.</h3>
+      <p>Once anchored, the model rotates and scales freely around an adjustable pivot, so a reviewer can study a design from the exact angle they need rather than the angles a drawing happened to capture.</p>
+    </div>
+    <div class="media phones">
+      <img src="figures/ar-jip-top.png" alt="Vehicle rotated to a new angle.">
+      <img src="figures/ar-car-plane.png" alt="Car anchored on a detected plane.">
+    </div>
+  </div>
+
+  <div class="feature reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Real scale</p>
+      <h3>See it at its true size.</h3>
+      <p>Switching to 1:1 mode displays the design at its actual physical dimensions in the real environment, giving examiners and courts a sense of scale that flat drawings simply cannot provide.</p>
+    </div>
+    <div class="media phones">
+      <img src="figures/ar-ferrari-11.png" alt="Sports car at real 1:1 scale.">
+      <img src="figures/ar-car-11.png" alt="Sports car real-scale detail.">
+    </div>
+  </div>
+
+  <div class="feature rev reveal" style="margin-top:120px">
+    <div class="copy">
+      <p class="kicker">Controls</p>
+      <h3>Tune the view for any device.</h3>
+      <p>A settings menu toggles the bounding box, environmental lighting, on-screen descriptions, and a performance mode that simplifies heavy models so they stay smooth on lower-end phones.</p>
+    </div>
+    <div class="media phones">
+      <img src="figures/ar-settings-desc.png" alt="Settings menu with descriptions shown.">
+      <img src="figures/ar-settings-perf.png" alt="Settings menu with performance mode active.">
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt">
+  <div class="wrap center reveal" style="margin-bottom:64px">
+    <p class="kicker">Results</p>
+    <h2>It works, end to end.</h2>
+  </div>
+  <div class="wrap wide">
+    <div class="stats">
+      <div class="stat reveal"><div class="num">26/26</div><div class="lab">test models converted and rendered correctly</div></div>
+      <div class="stat reveal"><div class="num">100%</div><div class="lab">conversion success across all input formats</div></div>
+      <div class="stat reveal"><div class="num">1–5 min</div><div class="lab">to generate a 3D model from photographs</div></div>
+      <div class="stat reveal"><div class="num">6</div><div class="lab">input formats unified into one AR format</div></div>
+    </div>
+    <p class="lead center reveal" style="max-width:64ch;margin:48px auto 0">The test set ranged from a simple soap bar to a furnished living room and full vehicles, and every model came through ready for AR. The generation pipeline produced recognizable, textured models from plain photos, and the AR client handled the whole journey from QR scan to plane detection to real-scale viewing.</p>
+  </div>
+</section>
+
+<section id="impact">
+  <div class="wrap center reveal">
+    <p class="kicker">Impact and what's next</p>
+    <h2>Lowering the barrier to protecting a design.</h2>
+  </div>
+  <div class="duo">
+    <div class="reveal">
+      <h4>Faster, clearer filings</h4>
+      <p>Generating a spatial record from ordinary photos puts documentation within reach of independent inventors and smaller firms. Clearer 3D records mean fewer rejections over ambiguous drawings, and a real-scale AR view gives examiners and courts a more objective basis for comparison.</p>
+    </div>
+    <div class="reveal">
+      <h4>Where it can go</h4>
+      <p>The natural next step is connecting to an official patent registry so 3D records become part of the formal system. From there, a 3D similarity search could surface conflicting prior designs far better than image search, alongside multi-user scaling and on-device measurement tools.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-top">
+    <div class="team">
+      <h5>Group members</h5>
+      <ul>
+        <li>Barış Yıldız<span class="id">2210356107</span></li>
+        <li>Abdussamet Tekin<span class="id">2220356042</span></li>
+        <li>Said Çetin<span class="id">2220356150</span></li>
+      </ul>
+    </div>
+    <div class="course">
+      <h5>Project</h5>
+      <p><b>Improving Design Registration Workflows with AR-Based 3D Visualization</b></p>
+      <p>Supervisor · Doç. Dr. Ufuk Çelikcan</p>
+      <p>Computer Engineering Department, Hacettepe University</p>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>3DPatent · End of project overview</span>
+    <span>BBM479 / 480</span>
+  </div>
+</footer>
+
+<script>
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+  document.querySelectorAll('.reveal:not(.in)').forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>
